@@ -1,8 +1,11 @@
+
 package com.klef.ms.sdp.controller;
 
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,71 +27,82 @@ import com.klef.ms.sdp.service.UserService;
 
 @RestController
 @RequestMapping("/user")
-public class UserController 
-{
+public class UserController {
+
     @Autowired
     private UserService service;
 
+    @Value("${server.port}")
+    private String port;
+
     @GetMapping("/")
-    public String home() 
-    {
-        return "User Service Project";
+    public ResponseEntity<String> home() {
+
+        return ResponseEntity.ok("User Service Project");
+    }
+
+    // Identify which UserService instance handles the request
+    @GetMapping("/instance")
+    public ResponseEntity<String> instance() {
+
+        return ResponseEntity.ok(
+            "User Service running in port " + port
+        );
     }
 
     @PostMapping("/add")
-    public ResponseEntity<UserResponse> addUser(@RequestBody User user) 
-    {
-        UserResponse response = service.saveUser(user);
+    public ResponseEntity<UserResponse> addUser(
+            @RequestBody User user) {
 
-        return ResponseEntity.status(201)
-                .body(response);
+        return new ResponseEntity<>(
+            service.saveUser(user),
+            HttpStatus.CREATED
+        );
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/displayall")
-    public ResponseEntity<List<UserResponse>> displayAllUsers() 
-    {
-        List<UserResponse> users = service.getAllUsers();
+    public ResponseEntity<List<UserResponse>> displayAllUsers() {
 
-        return ResponseEntity.status(200).body(users);
+        return ResponseEntity.ok(service.getAllUsers());
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','USER','MANAGER')")
     @GetMapping("/display")
-    public ResponseEntity<?> displayUserById(@RequestParam Long id) 
-    {
-        UserResponse user =service.getUserById(id);
+    public ResponseEntity<?> displayUserById(
+            @RequestParam Long id) {
 
-        if (user != null) 
-        {
-            return ResponseEntity.status(200).body(user);
-        } 
-        else 
-        {
-            return ResponseEntity.status(404).body("User ID Not Found");
+        UserResponse user = service.getUserById(id);
+
+        if (user != null) {
+            return ResponseEntity.ok(user);
         }
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("User ID Not Found");
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER','USER')")
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateUser(@PathVariable Long id,@RequestBody User user) 
-    {
-        UserResponse response =service.updateUser(id, user);
+    public ResponseEntity<?> updateUser(
+            @PathVariable Long id,
+            @RequestBody User user) {
 
-        if (response != null) 
-        {
+        UserResponse response = service.updateUser(id, user);
+
+        if (response != null) {
             return ResponseEntity.ok(response);
-        } 
-        else 
-        {
-            return ResponseEntity.status(404).body("User ID Not Found");
         }
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body("User ID Not Found");
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<String> deleteUser(@PathVariable Long id) 
-    {
+    public ResponseEntity<String> deleteUser(
+            @PathVariable Long id) {
+
         service.deleteUser(id);
 
         return ResponseEntity.ok("User deleted successfully.");
@@ -96,18 +110,15 @@ public class UserController
 
     @PreAuthorize("hasAnyRole('ADMIN','MANAGER','USER')")
     @GetMapping("/allproducts")
-    public ResponseEntity<List<ProductResponse>> displayAllProducts()
-    {
-        List<ProductResponse> products = service.displayAllProducts();
+    public ResponseEntity<List<ProductResponse>> displayAllProducts() {
 
-        return ResponseEntity.ok(products);
+        return ResponseEntity.ok(service.displayAllProducts());
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> userLogin(@RequestBody LoginRequest request)
-    {
-        LoginResponse response = service.userLogin(request);
+    public ResponseEntity<LoginResponse> userLogin(
+            @RequestBody LoginRequest request) {
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(service.userLogin(request));
     }
 }
