@@ -1,0 +1,34 @@
+
+name: EC2 Runner Test
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test-runner:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify EC2 runner
+        run: |
+          echo "GitHub Actions connected to AWS EC2!"
+          echo "Runner: $RUNNER_NAME"
+          echo "Hostname: $(hostname)"
+
+      - name: Check installed tools
+        run: |
+          docker --version
+          kubectl version --client
+          java -version
+          mvn -version
+
+      - name: Check Kubernetes
+        run: |
+          kubectl get nodes
+          kubectl get pods -n soa-project
