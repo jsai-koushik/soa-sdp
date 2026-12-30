@@ -33,7 +33,7 @@ public class OrderController {
 
     @GetMapping("/")
     public String test() {
-        return "Digital Asset Marketplace Order Service";
+        return "Digital Asset Marketplace Order Service 123";
     }
 
     // Check which OrderService instance is handling the request
